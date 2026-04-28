@@ -63,8 +63,9 @@ var UI = {
       case GameState.PAUSED:
         return this.menuStates.pause;
       case GameState.OPTIONS:
-      case GameState.CUSTOM_RULES:
         return this.menuStates.options;
+      case GameState.CUSTOM_RULES:
+        return this.menuStates.customRules;
       default:
         return this.menuStates.main;
     }
@@ -153,6 +154,11 @@ var UI = {
         
       case 'multiPlayer':
         Config.isSinglePlayer = false;
+        this.selectedIndex = 0;
+        Config.currentState = GameState.MODE_SELECT;
+        break;
+        
+      case 'modeSelect':
         this.selectedIndex = 0;
         Config.currentState = GameState.MODE_SELECT;
         break;
@@ -314,51 +320,72 @@ var UI = {
   renderMenu: function() {
     var menu = this.getCurrentMenu();
     var centerX = canvas.width / 2;
-    var startY = canvas.height / 2 - (menu.length * 30);
+    var itemSpacing = 65;
+    var totalMenuHeight = menu.length * itemSpacing;
+    var startY = 140;
+    
+    if (startY + totalMenuHeight > canvas.height - 80) {
+      startY = (canvas.height - totalMenuHeight - 80) / 2 + 60;
+    }
     
     ctx.save();
     
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
     var title = this.getTitle();
     ctx.fillStyle = '#ffffff';
-    ctx.font = '48px Arial';
+    ctx.font = 'bold 56px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText(title, centerX, 80);
+    ctx.fillText(title, centerX, 75);
+    
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(centerX - 150, 95);
+    ctx.lineTo(centerX + 150, 95);
+    ctx.stroke();
     
     for (var i = 0; i < menu.length; i++) {
       var item = menu[i];
-      var y = startY + i * 50;
+      var y = startY + i * itemSpacing;
       
       if (i === this.selectedIndex) {
-        ctx.fillStyle = '#ffff00';
-        ctx.font = 'bold 28px Arial';
+        ctx.fillStyle = 'rgba(255, 255, 0, 0.1)';
+        ctx.fillRect(centerX - 200, y - 30, 400, 50);
         
-        ctx.fillText('> ' + item.text + ' <', centerX, y);
+        ctx.fillStyle = '#ffff00';
+        ctx.font = 'bold 26px Arial';
+        
+        ctx.fillText('►  ' + item.text + '  ◄', centerX, y);
         
         if (item.isSlider) {
-          var sliderX = centerX - 80;
-          var sliderY = y + 15;
-          var sliderWidth = 160;
+          var sliderX = centerX - 100;
+          var sliderY = y + 12;
+          var sliderWidth = 200;
           var value = this.getSliderValue(item.action);
           
-          ctx.fillStyle = 'rgba(100, 100, 100, 0.5)';
-          ctx.fillRect(sliderX, sliderY, sliderWidth, 8);
+          ctx.fillStyle = 'rgba(80, 80, 80, 0.8)';
+          ctx.fillRect(sliderX, sliderY, sliderWidth, 10);
           
           ctx.fillStyle = '#ffff00';
-          ctx.fillRect(sliderX, sliderY, sliderWidth * value, 8);
+          ctx.fillRect(sliderX, sliderY, sliderWidth * value, 10);
+          
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(sliderX + sliderWidth * value, sliderY + 5, 6, 0, Math.PI * 2);
+          ctx.fill();
         }
       } else {
-        ctx.fillStyle = '#aaaaaa';
-        ctx.font = '24px Arial';
+        ctx.fillStyle = '#cccccc';
+        ctx.font = '22px Arial';
         ctx.fillText(item.text, centerX, y);
       }
     }
     
     ctx.fillStyle = '#888888';
-    ctx.font = '16px Arial';
-    ctx.fillText('上下键选择 | 回车键确认 | 左右键调节滑块', centerX, canvas.height - 40);
+    ctx.font = '14px Arial';
+    ctx.fillText('↑↓ 选择  |  Enter 确认  |  ←→ 调节滑块  |  ESC 返回', centerX, canvas.height - 35);
     
     ctx.restore();
   },

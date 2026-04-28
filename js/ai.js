@@ -3,25 +3,38 @@ var AIController = {
   reactionTime: 0.3,
   errorMargin: 0,
   lastUpdate: 0,
+  lastDirectionChange: 0,
+  currentDirection: 0,
+  isIdle: false,
+  idleUntil: 0,
   
   difficultySettings: {
     easy: {
-      reactionTime: 0.5,
-      errorMargin: 80,
-      speedMultiplier: 0.6,
-      predictAccuracy: 0.3
+      reactionTime: 1.2,
+      errorMargin: 160,
+      speedMultiplier: 0.45,
+      predictAccuracy: 0.12,
+      idleChance: 0.008,
+      idleDuration: 800,
+      oscillationAmount: 60
     },
     medium: {
-      reactionTime: 0.3,
-      errorMargin: 40,
-      speedMultiplier: 0.85,
-      predictAccuracy: 0.6
+      reactionTime: 0.35,
+      errorMargin: 55,
+      speedMultiplier: 0.75,
+      predictAccuracy: 0.55,
+      idleChance: 0.001,
+      idleDuration: 300,
+      oscillationAmount: 25
     },
     hard: {
-      reactionTime: 0.1,
-      errorMargin: 10,
-      speedMultiplier: 1.0,
-      predictAccuracy: 0.9
+      reactionTime: 0.05,
+      errorMargin: 5,
+      speedMultiplier: 1.15,
+      predictAccuracy: 0.98,
+      idleChance: 0,
+      idleDuration: 0,
+      oscillationAmount: 3
     }
   },
   
@@ -31,7 +44,13 @@ var AIController = {
     this.errorMargin = settings.errorMargin;
     this.speedMultiplier = settings.speedMultiplier;
     this.predictAccuracy = settings.predictAccuracy;
+    this.idleChance = settings.idleChance;
+    this.idleDuration = settings.idleDuration;
+    this.oscillationAmount = settings.oscillationAmount;
     this.lastUpdate = Date.now();
+    this.lastDirectionChange = Date.now();
+    this.isIdle = false;
+    this.idleUntil = 0;
   },
   
   predictBallPosition: function(ball, paddleX) {
@@ -85,19 +104,46 @@ var AIController = {
       speedMultiplier /= Config.customRules.paddleSizeMultiplier;
     }
     
-    var predictedY = this.predictBallPosition(ball, paddleX);
-    var error = (Math.random() - 0.5) * this.errorMargin * 2;
+    if (this.isIdle && now < this.idleUntil) {
+      return;
+    }
+    this.isIdle = false;
     
-    if (Math.random() > this.predictAccuracy) {
-      predictedY = ball.y + ball.size / 2;
+    if (this.idleChance > 0 && Math.random() < this.idleChance) {
+      this.isIdle = true;
+      this.idleUntil = now + this.idleDuration;
+      return;
     }
     
-    this.targetY = predictedY + error;
+    var ballComingTowardsAI = (isPlayer2 && ball.velocity.x > 0) || (!isPlayer2 && ball.velocity.x < 0);
+    var predictedY;
+    
+    if (ballComingTowardsAI) {
+      predictedY = this.predictBallPosition(ball, paddleX);
+      
+      if (Math.random() > this.predictAccuracy) {
+        var randomError = (Math.random() - 0.5) * this.oscillationAmount * 3;
+        predictedY = ball.y + ball.size / 2 + randomError;
+      }
+    } else {
+      predictedY = canvas.height / 2 + (Math.random() - 0.5) * this.oscillationAmount * 2;
+    }
+    
+    var error = (Math.random() - 0.5) * this.errorMargin * 2;
+    var oscillation = 0;
+    
+    if (this.oscillationAmount > 0) {
+      oscillation = Math.sin(now / 300) * this.oscillationAmount;
+    }
+    
+    this.targetY = predictedY + error + oscillation;
     
     var diffY = this.targetY - paddleCenterY;
     var moveSpeed = paddle.speed * speedMultiplier * modifier;
     
-    if (Math.abs(diffY) > 5) {
+    var deadZone = 8 + this.oscillationAmount / 2;
+    
+    if (Math.abs(diffY) > deadZone) {
       var movementYaxis = Math.min(Math.abs(diffY), moveSpeed);
       
       if (diffY > 0 && paddle.y + paddle.height < canvas.height) {
