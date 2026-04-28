@@ -1,4 +1,3 @@
-// The main game loop
 var main = function () {
   var now = Date.now();
   var delta = now - then;
@@ -8,15 +7,16 @@ var main = function () {
 
   then = now;
 
-  // Request to do this again ASAP
   requestAnimationFrame(main);
 };
 
-// Cross-browser support for requestAnimationFrame
 var w = window;
 requestAnimationFrame = w.requestAnimationFrame || w.webkitRequestAnimationFrame || w.msRequestAnimationFrame || w.mozRequestAnimationFrame;
 
-// Let's play this game!
+UI.init();
+AIController.init(Config.currentDifficulty);
+PowerUpManager.init();
+
 var then = Date.now();
 reset();
 main();
