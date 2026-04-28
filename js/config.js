@@ -22,8 +22,8 @@ var AIDifficulty = {
 };
 
 var Config = {
-  canvasWidth: 768,
-  canvasHeight: 432,
+  canvasWidth: 960,
+  canvasHeight: 600,
   paddleWidth: 24,
   paddleHeight: 96,
   paddleSpeed: 600,

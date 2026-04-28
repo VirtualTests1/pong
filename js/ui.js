@@ -43,6 +43,8 @@ var UI = {
       { text: '弯曲球拍: ' + (Config.customRules.curvedPaddles ? '开' : '关'), action: 'toggleCurved' },
       { text: '一击必杀: ' + (Config.customRules.oneHitKill ? '开' : '关'), action: 'toggleOneHit' },
       { text: '突然死亡: ' + (Config.customRules.suddenDeath ? '开' : '关'), action: 'toggleSuddenDeath' },
+      { text: '─────────────────', action: 'separator' },
+      { text: '▶ 开始游戏', action: 'startFromCustom' },
       { text: '返回', action: 'back' }
     ]
   },
@@ -78,8 +80,8 @@ var UI = {
     options[2].text = Config.muteAll ? '静音: 开' : '静音: 关';
     
     var custom = this.menuStates.customRules;
-    custom[0].text = '球速: ' + (Config.customRules.ballSpeedMultiplier * 100) + '%';
-    custom[1].text = '球拍大小: ' + (Config.customRules.paddleSizeMultiplier * 100) + '%';
+    custom[0].text = '球速: ' + Math.round(Config.customRules.ballSpeedMultiplier * 100) + '%';
+    custom[1].text = '球拍大小: ' + Math.round(Config.customRules.paddleSizeMultiplier * 100) + '%';
     custom[2].text = '道具: ' + (Config.customRules.powerUpsEnabled ? '开' : '关');
     custom[3].text = '弯曲球拍: ' + (Config.customRules.curvedPaddles ? '开' : '关');
     custom[4].text = '一击必杀: ' + (Config.customRules.oneHitKill ? '开' : '关');
@@ -87,13 +89,25 @@ var UI = {
   },
   
   navigateUp: function() {
+    var menu = this.getCurrentMenu();
+    var originalIndex = this.selectedIndex;
+    
+    do {
+      this.selectedIndex = (this.selectedIndex - 1 + menu.length) % menu.length;
+    } while (menu[this.selectedIndex].action === 'separator' && this.selectedIndex !== originalIndex);
+    
     AudioManager.playMenuSelect();
-    this.selectedIndex = (this.selectedIndex - 1 + this.getCurrentMenu().length) % this.getCurrentMenu().length;
   },
   
   navigateDown: function() {
+    var menu = this.getCurrentMenu();
+    var originalIndex = this.selectedIndex;
+    
+    do {
+      this.selectedIndex = (this.selectedIndex + 1) % menu.length;
+    } while (menu[this.selectedIndex].action === 'separator' && this.selectedIndex !== originalIndex);
+    
     AudioManager.playMenuSelect();
-    this.selectedIndex = (this.selectedIndex + 1) % this.getCurrentMenu().length;
   },
   
   navigateLeft: function() {
@@ -143,7 +157,7 @@ var UI = {
     var menu = this.getCurrentMenu();
     var item = menu[this.selectedIndex];
     
-    if (!item) return;
+    if (!item || item.action === 'separator') return;
     
     switch(item.action) {
       case 'singlePlayer':
@@ -198,6 +212,11 @@ var UI = {
       case 'challenge':
         Config.currentMode = GameMode.CHALLENGE;
         GameData.challengeLevel = 1;
+        this.startGame();
+        break;
+        
+      case 'startFromCustom':
+        Config.currentMode = GameMode.CLASSIC;
         this.startGame();
         break;
         
@@ -320,74 +339,119 @@ var UI = {
   renderMenu: function() {
     var menu = this.getCurrentMenu();
     var centerX = canvas.width / 2;
-    var itemSpacing = 65;
-    var totalMenuHeight = menu.length * itemSpacing;
-    var startY = 140;
     
-    if (startY + totalMenuHeight > canvas.height - 80) {
-      startY = (canvas.height - totalMenuHeight - 80) / 2 + 60;
+    var titleFontSize = Math.min(64, canvas.height * 0.1);
+    var itemFontSize = Math.min(26, canvas.height * 0.045);
+    var selectedFontSize = Math.min(30, canvas.height * 0.05);
+    var itemSpacing = Math.min(60, canvas.height * 0.1);
+    
+    var menuHeight = menu.length * itemSpacing;
+    var titleHeight = titleFontSize + 30;
+    var footerHeight = 50;
+    var availableHeight = canvas.height - titleHeight - footerHeight;
+    
+    var startY = titleHeight + 20;
+    
+    if (menuHeight > availableHeight) {
+      itemSpacing = availableHeight / menu.length;
+      menuHeight = availableHeight;
+      itemFontSize = Math.min(itemFontSize, itemSpacing * 0.4);
+      selectedFontSize = Math.min(selectedFontSize, itemSpacing * 0.45);
+    } else {
+      startY = (canvas.height - menuHeight - titleHeight - footerHeight) / 2 + titleHeight;
     }
     
     ctx.save();
     
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.9)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
     var title = this.getTitle();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 56px Arial';
+    ctx.font = 'bold ' + titleFontSize + 'px Arial';
     ctx.textAlign = 'center';
-    ctx.fillText(title, centerX, 75);
+    ctx.fillText(title, centerX, titleHeight - 10);
     
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(centerX - 150, 95);
-    ctx.lineTo(centerX + 150, 95);
+    ctx.moveTo(centerX - 200, titleHeight + 10);
+    ctx.lineTo(centerX + 200, titleHeight + 10);
     ctx.stroke();
     
     for (var i = 0; i < menu.length; i++) {
       var item = menu[i];
       var y = startY + i * itemSpacing;
       
+      if (item.action === 'separator') {
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(centerX - 180, y + itemSpacing / 2);
+        ctx.lineTo(centerX + 180, y + itemSpacing / 2);
+        ctx.stroke();
+        continue;
+      }
+      
       if (i === this.selectedIndex) {
-        ctx.fillStyle = 'rgba(255, 255, 0, 0.1)';
-        ctx.fillRect(centerX - 200, y - 30, 400, 50);
+        ctx.fillStyle = 'rgba(255, 255, 0, 0.15)';
+        var highlightHeight = itemSpacing * 0.8;
+        ctx.fillRect(centerX - 280, y - highlightHeight / 2, 560, highlightHeight);
         
         ctx.fillStyle = '#ffff00';
-        ctx.font = 'bold 26px Arial';
+        ctx.font = 'bold ' + selectedFontSize + 'px Arial';
         
-        ctx.fillText('►  ' + item.text + '  ◄', centerX, y);
+        ctx.fillText('►  ' + item.text + '  ◄', centerX, y + itemSpacing / 4);
         
         if (item.isSlider) {
-          var sliderX = centerX - 100;
-          var sliderY = y + 12;
-          var sliderWidth = 200;
+          var sliderX = centerX - 120;
+          var sliderY = y + itemSpacing / 2;
+          var sliderWidth = 240;
           var value = this.getSliderValue(item.action);
           
           ctx.fillStyle = 'rgba(80, 80, 80, 0.8)';
-          ctx.fillRect(sliderX, sliderY, sliderWidth, 10);
+          ctx.fillRect(sliderX, sliderY, sliderWidth, 12);
           
           ctx.fillStyle = '#ffff00';
-          ctx.fillRect(sliderX, sliderY, sliderWidth * value, 10);
+          ctx.fillRect(sliderX, sliderY, sliderWidth * value, 12);
           
           ctx.fillStyle = '#ffffff';
           ctx.beginPath();
-          ctx.arc(sliderX + sliderWidth * value, sliderY + 5, 6, 0, Math.PI * 2);
+          ctx.arc(sliderX + sliderWidth * value, sliderY + 6, 8, 0, Math.PI * 2);
           ctx.fill();
+          
+          ctx.fillStyle = '#ffff00';
+          ctx.font = 'bold 16px Arial';
+          ctx.fillText('←', centerX - 160, sliderY + 16);
+          ctx.fillText('→', centerX + 155, sliderY + 16);
         }
       } else {
         ctx.fillStyle = '#cccccc';
-        ctx.font = '22px Arial';
-        ctx.fillText(item.text, centerX, y);
+        ctx.font = itemFontSize + 'px Arial';
+        ctx.fillText(item.text, centerX, y + itemSpacing / 4);
       }
     }
     
     ctx.fillStyle = '#888888';
     ctx.font = '14px Arial';
-    ctx.fillText('↑↓ 选择  |  Enter 确认  |  ←→ 调节滑块  |  ESC 返回', centerX, canvas.height - 35);
+    ctx.fillText('↑↓ 选择  |  Enter 确认  |  ←→ 调节滑块  |  ESC 返回', centerX, canvas.height - 25);
     
     ctx.restore();
+  },
+  
+  getSliderValue: function(action) {
+    switch(action) {
+      case 'sfxVolume':
+        return Config.sfxVolume;
+      case 'bgmVolume':
+        return Config.bgmVolume;
+      case 'ballSpeed':
+        return (Config.customRules.ballSpeedMultiplier - 0.5) / 1.5;
+      case 'paddleSize':
+        return (Config.customRules.paddleSizeMultiplier - 0.5) / 1.5;
+      default:
+        return 0.5;
+    }
   },
   
   getTitle: function() {
@@ -409,24 +473,9 @@ var UI = {
     }
   },
   
-  getSliderValue: function(action) {
-    switch(action) {
-      case 'sfxVolume':
-        return Config.sfxVolume;
-      case 'bgmVolume':
-        return Config.bgmVolume;
-      case 'ballSpeed':
-        return (Config.customRules.ballSpeedMultiplier - 0.5) / 1.5;
-      case 'paddleSize':
-        return (Config.customRules.paddleSizeMultiplier - 0.5) / 1.5;
-      default:
-        return 0.5;
-    }
-  },
-  
   renderPauseOverlay: function() {
     ctx.save();
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
   },
@@ -436,11 +485,11 @@ var UI = {
     
     ctx.save();
     
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.8)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.85)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     
     ctx.fillStyle = '#ffff00';
-    ctx.font = '48px Arial';
+    ctx.font = 'bold ' + Math.min(56, canvas.height * 0.1) + 'px Arial';
     ctx.textAlign = 'center';
     
     var title = '';
@@ -456,14 +505,14 @@ var UI = {
       title = (winner === 1 ? '玩家1' : (Config.isSinglePlayer ? 'AI' : '玩家2')) + ' 获胜!';
     }
     
-    ctx.fillText(title, centerX, canvas.height / 2 - 60);
+    ctx.fillText(title, centerX, canvas.height / 2 - 80);
     
     ctx.fillStyle = '#ffffff';
-    ctx.font = '24px Arial';
+    ctx.font = Math.min(28, canvas.height * 0.05) + 'px Arial';
     
     if (Config.currentMode === GameMode.SURVIVAL) {
       ctx.fillText('得分: ' + p1.score, centerX, canvas.height / 2);
-      ctx.fillText('存活时间: ' + Math.floor(GameData.timeElapsed) + '秒', centerX, canvas.height / 2 + 30);
+      ctx.fillText('存活时间: ' + Math.floor(GameData.timeElapsed) + '秒', centerX, canvas.height / 2 + 45);
     } else if (Config.currentMode === GameMode.CHALLENGE) {
       ctx.fillText('到达关卡: ' + GameData.challengeLevel, centerX, canvas.height / 2);
     } else {
@@ -472,8 +521,8 @@ var UI = {
     
     ctx.fillStyle = '#888888';
     ctx.font = '18px Arial';
-    ctx.fillText('按空格键返回主菜单', centerX, canvas.height - 60);
-    ctx.fillText('按回车键重新开始', centerX, canvas.height - 30);
+    ctx.fillText('按空格键返回主菜单', centerX, canvas.height - 70);
+    ctx.fillText('按回车键重新开始', centerX, canvas.height - 40);
     
     ctx.restore();
   },
@@ -484,8 +533,8 @@ var UI = {
     var infoX = canvas.width / 2;
     var infoY = 32;
     
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
-    ctx.font = '14px Arial';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.font = 'bold 15px Arial';
     ctx.textAlign = 'center';
     
     var modeText = '';
