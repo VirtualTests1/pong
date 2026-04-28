@@ -1,13 +1,16 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="utf-8">
-    <title>Pong</title>
+    <title>Pong - 经典乒乓球游戏</title>
   </head>
   <body>
     <style>
       body {
         background-image: url('assets/dirt.png');
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
       }
       canvas {
         display: block;
@@ -15,14 +18,20 @@
         position: absolute;
         top:0;right:0;bottom:0;left:0;
         box-shadow: 0 0 36px rgba(0, 0, 0, 0.25);
+        image-rendering: pixelated;
       }
     </style>
     <script src="js/vector2.js"></script>
     <script src="js/canvas.js"></script>
     <script src="js/assets.js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/ai.js"></script>
+    <script src="js/powerups.js"></script>
     <script src="js/ball.js"></script>
     <script src="js/paddle.js"></script>
     <script src="js/game.js"></script>
+    <script src="js/ui.js"></script>
     <script src="js/keyboard.js"></script>
     <script src="js/reset.js"></script>
     <script src="js/update.js"></script>
